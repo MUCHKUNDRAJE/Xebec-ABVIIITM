@@ -16,11 +16,6 @@ import Meter from "../components/reusable/meter";
 import { Button } from "@/components/ui/button";
 import { io } from "socket.io-client";
 
-// ---------------- SOCKET.IO ----------------
-const socket = io("http://10.178.41.186:8000", {
-  transports: ["websocket"],
-});
-
 function Debate() {
   const [theme, setTheme] = useState("Standing Idle");
   const [showSimulation, setShowSimulation] = useState(false);
@@ -28,17 +23,136 @@ function Debate() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [userTranscript, setUserTranscript] = useState("");
+  const [isQueueActive, setIsQueueActive] = useState(false);
+
 
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const topic = queryParams.get("topic");
   const prep = queryParams.get("prep");
-    const stance = queryParams.get("stance");
+  const stance = queryParams.get("stance");
   
 
   const audioQueue = useRef([]);
   const isPlayingAudio = useRef(false);
   const currentAudio = useRef(null);
+  const socketRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  // --- Initialize Speech Recognition ---
+  useEffect(() => {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        console.log("🎤 Speech recognition started");
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + ' ';
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+
+        if (finalTranscript) {
+          console.log("📝 Final transcript:", finalTranscript);
+          setUserTranscript(prev => prev + finalTranscript);
+          
+          // Emit to socket
+          if (socketRef.current && socketRef.current.connected) {
+            console.log("📤 Sending user speech to backend:", finalTranscript);
+            socketRef.current.emit("listening_text", {
+              text: finalTranscript.trim(),
+              topic: topic,
+              stance: stance
+            });
+          }
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.error("❌ Speech recognition error:", event.error);
+        if (event.error === 'no-speech') {
+          console.log("🔄 No speech detected, restarting...");
+          setTimeout(() => {
+            if (!isPlayingAudio.current && recognitionRef.current) {
+              try {
+                recognitionRef.current.start();
+              } catch (e) {
+                console.log("Recognition already started");
+              }
+            }
+          }, 1000);
+        }
+      };
+
+      recognition.onend = () => {
+        console.log("🔴 Speech recognition ended");
+        setIsListening(false);
+        
+        // Restart if AI is not speaking
+        if (!isPlayingAudio.current) {
+          console.log("🔄 Restarting speech recognition");
+          setTimeout(() => {
+            try {
+              recognition.start();
+            } catch (e) {
+              console.log("Recognition already started");
+            }
+          }, 500);
+        }
+      };
+
+      recognitionRef.current = recognition;
+    } else {
+      console.error("❌ Speech recognition not supported in this browser");
+      alert("Speech recognition is not supported in your browser. Please use Chrome.");
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, [topic, stance]);
+
+  // --- Start/Stop listening based on audio playback ---
+  useEffect(() => {
+    if (!recognitionRef.current) return;
+
+    if (!isPlayingAudio.current && showSimulation) {
+      // Start listening when AI is not speaking
+      console.log("👂 Starting to listen (AI not speaking)");
+      try {
+        recognitionRef.current.start();
+      } catch (e) {
+        console.log("Recognition already started");
+      }
+    } else if (isPlayingAudio.current) {
+      // Stop listening when AI is speaking
+      console.log("🤐 Stopping listening (AI is speaking)");
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        console.log("Recognition already stopped");
+      }
+    }
+  }, [aiSpeaking, showSimulation]);
 
   // --- Convert prep to seconds ---
   useEffect(() => {
@@ -73,7 +187,7 @@ function Debate() {
     return `${m}:${s}`;
   };
 
-  // --- Play Base64 Audio (FIXED) ---
+  // --- Play Base64 Audio ---
   const playBase64Audio = (base64Audio) => {
     console.log("📥 Received audio chunk, length:", base64Audio?.length, "queue length:", audioQueue.current.length);
     
@@ -82,10 +196,9 @@ function Debate() {
       return;
     }
     
-    // Add to queue
     audioQueue.current.push(base64Audio);
+    setIsQueueActive(true);
     
-    // Start playing if not already playing
     if (!isPlayingAudio.current) {
       console.log("▶️ Starting audio playback");
       playNextAudio();
@@ -93,102 +206,96 @@ function Debate() {
   };
 
   const playNextAudio = () => {
-    // Check if queue is empty
     if (audioQueue.current.length === 0) {
-      console.log("⏹️ Queue empty, stopping playback");
+      console.log("⏹️ Queue empty, stopping playback and starting listening");
+      setIsQueueActive(false)
       isPlayingAudio.current = false;
-      setAiSpeaking(false);
+     
+      
+      // Start listening when queue is empty
+      if (recognitionRef.current && showSimulation) {
+        setTimeout(() => {
+          try {
+            recognitionRef.current.start();
+            console.log("👂 Started listening after audio finished");
+          } catch (e) {
+            console.log("Recognition already started");
+          }
+        }, 500);
+      }
       return;
     }
 
     console.log("🎵 Playing next audio, queue length:", audioQueue.current.length);
     isPlayingAudio.current = true;
-    setAiSpeaking(true);
+    
+
+    // Stop listening while AI is speaking
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        console.log("Recognition already stopped");
+      }
+    }
+
+
+
 
     const base64Audio = audioQueue.current.shift();
-    console.log("🔍 Base64 chunk length:", base64Audio.length, "First chars:", base64Audio.substring(0, 50));
+    console.log("🔍 Base64 chunk length:", base64Audio.length);
     
     try {
-      // Decode base64
       const binary = atob(base64Audio);
-      console.log("📦 Decoded binary length:", binary.length);
-      
       const len = binary.length;
       const bytes = new Uint8Array(len);
       for (let i = 0; i < len; i++) {
         bytes[i] = binary.charCodeAt(i);
       }
       
-      console.log("🔢 Bytes array created, length:", bytes.length);
-      
-      // Try different audio types
-      const audioTypes = ["audio/wav", "audio/mpeg", "audio/mp3", "audio/webm"];
-      const blob = new Blob([bytes], { type: audioTypes[0] });
+      const blob = new Blob([bytes], { type: "audio/wav" });
       const url = URL.createObjectURL(blob);
-      
-      console.log("🔗 Blob URL created:", url);
       
       const audio = new Audio(url);
       currentAudio.current = audio;
 
-      // Add more detailed event listeners
-      audio.onloadstart = () => console.log("📂 Audio loading started");
-      audio.onloadedmetadata = () => console.log("📊 Audio metadata loaded, duration:", audio.duration);
-      audio.oncanplay = () => console.log("✅ Audio can play");
-      audio.oncanplaythrough = () => console.log("✅ Audio can play through");
-      audio.onplaying = () => console.log("▶️ Audio is now playing");
-      
-      // Handle audio end
       audio.onended = () => {
         console.log("✅ Audio chunk finished");
         URL.revokeObjectURL(url);
         playNextAudio();
+        
+        
       };
 
-      // Handle audio errors with more details
       audio.onerror = (e) => {
-        console.error("❌ Audio playback error:", {
-          error: e,
-          audioError: audio.error,
-          code: audio.error?.code,
-          message: audio.error?.message
-        });
+        console.error("❌ Audio playback error:", audio.error);
         URL.revokeObjectURL(url);
         playNextAudio();
       };
 
-      // Start playback
-      console.log("🚀 Attempting to play audio...");
-      const playPromise = audio.play();
-      
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            console.log("✅ Audio playback started successfully");
-          })
-          .catch((err) => {
-            console.error("❌ Failed to play audio:", {
-              name: err.name,
-              message: err.message,
-              stack: err.stack
-            });
-            URL.revokeObjectURL(url);
-            playNextAudio();
-          });
-      }
+      audio.play()
+        .then(() => {
+          console.log("✅ Audio playback started successfully");
+        })
+        .catch((err) => {
+          console.error("❌ Failed to play audio:", err);
+          URL.revokeObjectURL(url);
+          playNextAudio();
+        });
 
     } catch (error) {
-      console.error("❌ Error processing audio chunk:", {
-        name: error.name,
-        message: error.message,
-        stack: error.stack
-      });
+      console.error("❌ Error processing audio chunk:", error);
       playNextAudio();
     }
   };
 
-  // --- SOCKET.IO (FIXED) ---
+  // --- SOCKET.IO ---
   useEffect(() => {
+    const socket = io("http://10.178.41.186:8000", {
+      transports: ["websocket"],
+    });
+    
+    socketRef.current = socket;
     console.log("🔌 Setting up socket listeners");
 
     socket.on("connect", () => {
@@ -199,19 +306,18 @@ function Debate() {
         speaker: "alloy",
       });
 
-        socket.emit("debate_topic", {
-      topic: topic || "Unknown Topic",
-      stance:stance 
-  
-    });
-
+      socket.emit("debate_topic", {
+        topic: topic || "Unknown Topic",
+        stance: stance
+      });
     });
 
     socket.on("initialize_response", (data) => {
       console.log("📋 Initialization:", data);
       if (data.status === "success") {
         socket.emit("user_message", {
-          prompt: "Why Linx is better than window ?",
+          topic: topic,
+          stance: stance,
           model: "llama3.2:latest",
           speaker: "alloy",
         });
@@ -234,7 +340,6 @@ function Debate() {
 
     socket.on("audio_complete", (data) => {
       console.log("✅ All audio chunks sent:", data.message);
-      console.log("📊 Final queue length:", audioQueue.current.length);
     });
 
     socket.on("ai_status", (data) => {
@@ -248,25 +353,26 @@ function Debate() {
     return () => {
       console.log("🔌 Cleaning up socket listeners");
       
-      // Stop current audio
       if (currentAudio.current) {
         currentAudio.current.pause();
         currentAudio.current = null;
       }
       
-      // Clear queue
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      
       audioQueue.current = [];
       isPlayingAudio.current = false;
       
-      socket.off("connect");
-      socket.off("initialize_response");
-      socket.off("text_chunk");
-      socket.off("audio_chunk");
-      socket.off("audio_complete");
-      socket.off("ai_status");
-      socket.off("error");
+      socket.disconnect();
     };
-  }, []);
+  }, [topic, stance]);
+
+  // --- Start AI Demo ---
+  const startAIDemo = () => {
+    console.log("AI Demo started");
+  };
 
   // --- RENDER ---
   if (!showSimulation && prepTime > 0) {
@@ -301,14 +407,13 @@ function Debate() {
     );
   }
 
+
+
   return (
     <>
       <div className="absolute p-20">
         <Timer topic={topic} />
       </div>
-
-
-     
 
       <Meter />
 
@@ -333,6 +438,13 @@ function Debate() {
         <TitleBar aiSpeaking={aiSpeaking} transcript={transcript} />
       </div>
 
+      {/* Listening Indicator */}
+      {isListening && !aiSpeaking && (
+        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-full shadow-lg z-50 animate-pulse">
+          🎤 Listening...
+        </div>
+      )}
+
       <div className="h-screen w-full bg-blue-50 flex flex-col items-center justify-center">
         <Canvas camera={{ position: [0, 1.3, 3], fov: 50 }}>
           <ambientLight intensity={0.8} />
@@ -341,18 +453,9 @@ function Debate() {
           <OrbitControls target={[0, 1, 0]} enableZoom={false} enableRotate={false} enablePan={false} />
           <Environment preset="sunset" />
         </Canvas>
-
-        {/* <div className="absolute bottom-10 text-lg text-gray-700 bg-white/70 p-4 rounded-xl">
-          {aiSpeaking ? "🤖 AI is speaking..." : transcript ? `🎙️ You said: "${transcript}"` : "Waiting for your turn..."}
-        </div> */}
       </div>
     </>
   );
 }
-
-// Dummy AI start (you can integrate TTS via socket)
-const startAIDemo = () => {
-  console.log("AI Demo started");
-};
 
 export default Debate;
