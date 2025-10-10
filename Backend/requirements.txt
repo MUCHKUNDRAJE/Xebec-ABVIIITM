@@ -1,0 +1,33 @@
+# Backend
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+
+# Socket.IO backend
+python-socketio
+python-engineio
+aiohttp  # required for async server
+
+# Optional: if you use FastAPI + Socket.IO together
+# Note: fastapi-socketio has limited Python version support
+# Consider using python-socketio directly with FastAPI instead
+fastapi-socketio; python_version < '3.12'
+
+# AI Voice Model (Coqui TTS)
+# Note: TTS 0.22.0 requires Python 3.9-3.11
+# Use latest compatible version or remove version pin
+TTS>=0.22.0; python_version >= '3.9' and python_version < '3.12'
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# Audio and utilities
+numpy
+soundfile
+scipy
+librosa
+
+# Optional
+aiofiles
+sqlalchemy
+requests
