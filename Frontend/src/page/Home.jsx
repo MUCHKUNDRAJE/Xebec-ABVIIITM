@@ -3,6 +3,12 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Mic, Users, Brain } from "lucide-react";
 import RollingText from "../components/reusable/Rolling";
+import { Link } from "react-router-dom";
+
+
+
+
+
 
 function Home() {
   return (
@@ -68,15 +74,14 @@ function Home() {
       </div>
 
       {/* CTA Button */}
-      <motion.div
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.95 }}
-        transition={{ type: "spring", stiffness: 200 }}
-      >
-        <Button className="px-8 py-5 text-lg bg-blue-500 hover:bg-blue-600 text-white rounded-2xl shadow-lg">
-          Start Simulation
-        </Button>
-      </motion.div>
+        <div>
+
+        </div>
+        <Link  to={"/choose"}>
+        <Button className="px-8 py-5 text-lg bg-blue-500  text-white rounded-2xl shadow-lg">
+          <h1>Start Simulation</h1>
+        </Button >   
+        </Link>
 
       {/* Floating text animation */}
       <motion.div

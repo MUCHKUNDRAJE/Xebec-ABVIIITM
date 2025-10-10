@@ -1,21 +1,16 @@
 import React, { useEffect, useState, useRef } from 'react';
 
-function TitleBar() {
+function TitleBar({aiSpeaking , transcript}) {
   const [voice, setVoice] = useState(null);
   const [listening, setListening] = useState(false);
-  const [transcript, setTranscript] = useState("Listening for your response...");
+  // const [transcript, setTranscript] = useState("Listening for your response...");
   const [emotion, setEmotion] = useState(null);
 
   const recognitionRef = useRef(null);
   let audioContextRef = useRef(null);
   let mediaStreamRef = useRef(null);
 
-  const text = `They said I disappeared, but I was just becoming. While the world kept spinning, I was in the shadows crafting something they've never heard before. 
-  This isn't a return—it's a revelation. I've shed every doubt, every fear, every version of myself that wasn't ready. 
-  The silence wasn't empty; it was loaded. 
-  And now, with every beat, every word, every note, I'm proving that the best comebacks aren't announced—they're undeniable. 
-  So don't call this a comeback. Call it an arrival. Because the artist you thought you knew? That was just the rehearsal. This is the real debut.`;
-
+  
   // Load available voices
   useEffect(() => {
     const loadVoices = () => {
@@ -159,8 +154,7 @@ function TitleBar() {
       </div>
 
       <p className='inter text-sm p-3 leading-relaxed'>
-        Transcript: {transcript} <br />
-        Emotion: {emotion || "No emotion detected yet"}
+    🎙️ You said: {transcript}
       </p>
     </div>
   );
