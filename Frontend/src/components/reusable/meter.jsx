@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Meter({ meterate = 0 }) {
+function Meter({ meterate }) {
   return (
     <div>
       <div className="h-[70%] w-10 bg-white absolute top-20 shadow right-10 rounded-xl overflow-hidden">
