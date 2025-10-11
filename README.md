@@ -1,6 +1,6 @@
-# SKILLSIM
+# SKILLSIM - AI Powered Comunication Skill Simulation
 
-![alt text](<11 (2).png>)
+![alt text](Images/3.png)
 
 _AI Debate System with RAG_
 
@@ -22,22 +22,22 @@ An intelligent debate platform powered by Ollama language models, text-to-speech
 
 ### Select the Simulation
 
-![alt text](4.png) ![alt text](2.png)
+![alt text](Images/4.png) ![alt text](Images/2.png)
 
 ### Choose topic for debet
 
-![alt text](1.png)
-![alt text](7.png)
+![alt text](Images/1.png)
+![alt text](Images/7.png)
 
 ### Suzie Debet Simulation
 
-![alt text](11.png)
+![alt text](Images/11.png)
 
-![alt text](5.png)
+![alt text](Images/5.png)
 
 ### History of the Conversation
 
-![alt text](8.png)
+![alt text](Images/8.png)
 
 ## Architecture
 
@@ -116,101 +116,6 @@ The system supports two TTS models:
 - **Model 4**: XTTS v2 (multi-language, high quality)
 
 Selected during initialization via Socket.IO or API parameter.
-
-## Usage
-
-### Running the Server
-
-```bash
-python main.py
-```
-
-The server will start on `http://localhost:8000`
-
-### Web Interface
-
-Navigate to `http://localhost:8000` in your browser to access the debate interface.
-
-### REST API
-
-#### 1. Health Check
-
-```bash
-curl http://localhost:8000/api/health
-```
-
-#### 2. List Available Models
-
-```bash
-curl http://localhost:8000/api/models
-```
-
-#### 3. Chat with Context Memory
-
-```bash
-curl -X POST http://localhost:8000/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "prompt": "What is quantum computing?",
-    "model": "llama3.2:latest",
-    "session_id": "user123",
-    "use_context": true,
-    "temperature": 0.7,
-    "max_tokens": 500
-  }'
-```
-
-#### 4. Simple Chat (Auto Context)
-
-```bash
-curl "http://localhost:8000/api/chat/simple?prompt=Hello&session_id=user123"
-```
-
-#### 5. Clear Session History
-
-```bash
-curl -X DELETE http://localhost:8000/api/chat/clear/user123
-```
-
-#### 6. Get Chat History
-
-```bash
-curl "http://localhost:8000/api/chat/history/user123?limit=10"
-```
-
-### Python Example
-
-```python
-import requests
-import json
-
-BASE_URL = "http://localhost:8000"
-
-# Start a conversation
-response1 = requests.post(
-    f"{BASE_URL}/api/chat",
-    json={
-        "prompt": "Tell me about artificial intelligence",
-        "model": "llama3.2:latest",
-        "session_id": "session_001",
-        "use_context": True
-    }
-)
-
-print("Response 1:", response1.json()["response"])
-
-# Follow-up with context
-response2 = requests.post(
-    f"{BASE_URL}/api/chat",
-    json={
-        "prompt": "How does machine learning differ from deep learning?",
-        "session_id": "session_001",  # Same session maintains context
-        "use_context": True
-    }
-)
-
-print("Response 2:", response2.json()["response"])
-```
 
 ## Project Structure
 
@@ -377,7 +282,7 @@ TTS_EXECUTOR = ThreadPoolExecutor(max_workers=1)  # Reduce from 2
 
 | Parameter    | Type | Default       | Description               |
 | ------------ | ---- | ------------- | ------------------------- |
-| model_choice | str  | "4"           | TTS model (1 or 4)        |
+| model_choice | str  | "1"           | TTS model (1 or 4)        |
 | use_gpu      | bool | true          | Enable GPU acceleration   |
 | speaker      | str  | auto-selected | Female speaker preference |
 | language     | str  | "en"          | Speech language           |
