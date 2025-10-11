@@ -20,6 +20,7 @@ fastapi-socketio; python_version < '3.12'
 TTS>=0.22.0; python_version >= '3.9' and python_version < '3.12'
 torch>=2.0.0
 torchaudio>=2.0.0
+python-multipart
 
 # Audio and utilities
 numpy
@@ -31,3 +32,6 @@ librosa
 aiofiles
 sqlalchemy
 requests
+
+
+
