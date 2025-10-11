@@ -24,6 +24,14 @@ function Home() {
           SkillSim
         </Link>
 
+
+    <div className="relative h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-blue-50 to-indigo-100">
+    
+<nav className="w-full flex justify-between items-center px-8 py-4 bg-white/80 backdrop-blur-md shadow-sm fixed top-0 z-50">
+        <Link to="/" className="text-2xl font-bold text-blue-600">
+          SkillSim
+        </Link>
+
         <div className="flex items-center gap-4">
           {!isSignedIn ? (
             <>
