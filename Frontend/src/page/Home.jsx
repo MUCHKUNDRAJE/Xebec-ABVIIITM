@@ -30,7 +30,7 @@ function Home() {
         initial={{ scale: 0 }}
         animate={{ scale: 2 }}
         transition={{ duration: 5, repeat: Infinity, repeatType: "mirror" }}
-        className="absolute rounded-full bg-blue-300 opacity-20 h-[400px] w-[400px] blur-3xl"
+        className="absolute rounded-full mb-50 bg-blue-300 opacity-20 h-[400px] w-[400px] blur-3xl"
       ></motion.div>
 
       {/* Tagline */}
@@ -74,9 +74,7 @@ function Home() {
       </div>
 
       {/* CTA Button */}
-        <div>
-
-        </div>
+        
         <Link  to={"/choose"}>
         <Button className="px-8 py-5 text-lg bg-blue-500  text-white rounded-2xl shadow-lg">
           <h1>Start Simulation</h1>
@@ -87,7 +85,7 @@ function Home() {
       <motion.div
         animate={{ y: [0, -10, 0] }}
         transition={{ repeat: Infinity, duration: 3 }}
-        className="absolute bottom-10 text-gray-500 text-sm"
+        className="absolute bottom-10 text-gray-500 z text-sm"
       >
         Powered by AI • Inspired by Human Expression
       </motion.div>
