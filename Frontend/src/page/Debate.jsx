@@ -15,6 +15,7 @@ import Timer from "../components/reusable/timer";
 import Meter from "../components/reusable/meter";
 import { Button } from "@/components/ui/button";
 import { io } from "socket.io-client";
+import ScorePopup from "../components/reusable/Popup";
 
 function Debate() {
   const [theme, setTheme] = useState("Standing Idle");
@@ -25,8 +26,14 @@ function Debate() {
   const [transcript, setTranscript] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [userTranscript, setUserTranscript] = useState("");
-  const [isQueueActive, setIsQueueActive] = useState(false);
+   const [conversationHistory, setConversationHistory] = useState([]);
+   const [userScore, setUserScore] = useState(null);
+     const [userchange, setUsechange] = useState(null);
+   const [usercomment, setUsercomment] = useState('');
+const [userState, setUserState] = useState("");
+const [showScorePopup, setShowScorePopup] = useState(false);
 
+  const [startTimer, setStartTimer] = useState(false);
 
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -78,6 +85,51 @@ function Debate() {
 
 
 
+  // --- Send conversationHistory to backend when it changes ---
+useEffect(() => {
+  if (conversationHistory.length === 0) return;
+
+  const sendConversationData = async () => {
+    try {
+      const response = await fetch("http://10.176.161.83:6969/get-marking", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          data: conversationHistory,
+          topic: topic,
+        }),
+      });
+
+      if (!response.ok) {
+        console.error("Failed to send conversation data:", response.statusText);
+      } else {
+        const result = await response.json();
+        console.log("✅ API Response:", result);
+
+        // Extract user score safely
+        const userData = result?.data?.participants?.User;
+        if (userData) {
+          setUserScore(userData.final_value);
+          setUsechange(userData.changes)
+          setUserState(userData.state);
+          setUsercomment(userData.comment);
+          setShowScorePopup(true);
+
+          // Hide popup after 1.8s
+          setTimeout(() => setShowScorePopup(false), 1800);
+        }
+      }
+    } catch (error) {
+      console.error("❌ Error sending conversation data:", error);
+    }
+  };
+
+  sendConversationData();
+}, [conversationHistory]);
+
+
   // --- Start AI Demo ---
   const startAIDemo = () => {
     console.log("AI Demo started");
@@ -121,10 +173,11 @@ function Debate() {
   return (
     <>
       <div className="absolute p-20">
-        <Timer topic={topic} />
-      </div>
+  <Timer topic={topic} startTimer={startTimer} />
+</div>
 
-      <Meter />
+
+      <Meter meterate = {userScore} />
 
       <div className="absolute top-2 z-[999] right-3">
         <Select onValueChange={(value) => setTheme(value)}>
@@ -144,15 +197,24 @@ function Debate() {
       </div>
 
       <div>
-        <TitleBar aiSpeaking={aiSpeaking} transcript={transcript} topic={topic}  stance={stance} setTheme={setTheme}/>
+        <TitleBar  setStartTimer={ setStartTimer} aiSpeaking={aiSpeaking} transcript={transcript} topic={topic}  stance={stance} setTheme={setTheme} 
+        setConversationHistory={setConversationHistory}
+        conversationHistory={conversationHistory}
+        
+        />
       </div>
+
+
+{userScore !== null && (
+  <ScorePopup score={userchange} state={userState} show={showScorePopup} comment={usercomment} />
+)}
 
       {/* Listening Indicator */}
       {isListening && !aiSpeaking && (
         <div className="absolute top-20 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-full shadow-lg z-50 animate-pulse">
           🎤 Listening...
         </div>
-      )}
+      )}  
 
       <div className="h-screen w-full bg-blue-50 flex flex-col items-center justify-center">
         <Canvas camera={{ position: [0, 1.3, 3], fov: 50 }}>

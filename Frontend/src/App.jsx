@@ -3,6 +3,7 @@ import Home from "./page/Home";
 import Debate from "./page/Debate";
 import Choose from "./page/choose";
 import GroupDesscussion from "./page/GroupDesscussion";
+import Reportpage from "./components/reusable/report";
 
 function App() {
   return (
@@ -12,6 +13,8 @@ function App() {
           <Route path="/Debate" element={<Debate />} />
             <Route path="/Choose" element={<Choose />} />
             <Route path="/Group" element={<GroupDesscussion />} />
+            <Route path="/Report" element={<Reportpage />} />
+            
       </Routes>
     </BrowserRouter>
   );
