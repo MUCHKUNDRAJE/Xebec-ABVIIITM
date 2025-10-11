@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import axios from "axios";
 
-function TitleBar({ topic , stance , setTheme }) {
+function TitleBar({ topic , stance , setTheme , setStartTimer ,setConversationHistory, conversationHistory }) {
   const [voicesReady, setVoicesReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState("Connecting to Suzie...");
   const [isListening, setIsListening] = useState(false);
   const [userTranscript, setUserTranscript] = useState("");
-  const [conversationHistory, setConversationHistory] = useState([]);
+
   const [turnCount, setTurnCount] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -19,6 +19,8 @@ function TitleBar({ topic , stance , setTheme }) {
   const isActiveRef = useRef(false);
   const isPausedRef = useRef(false);
   const maxTurns = 10;
+
+  console.log( "History : - " , conversationHistory)
 
   // Update refs when state changes
   useEffect(() => {
@@ -66,10 +68,12 @@ function TitleBar({ topic , stance , setTheme }) {
     
     utterance.onstart = () => {
       console.log("🔊 Speaking:", text.substring(0, 50) + "...");
+       setTheme("Talking");
     };
 
     utterance.onend = () => {
       console.log("🔊 Finished speaking");
+       setTheme("Standing Idle");
       // ✅ Use refs to check current state
       if (turnCountRef.current < maxTurns && isActiveRef.current && !isPausedRef.current) {
         console.log("Now listening...");
@@ -78,6 +82,7 @@ function TitleBar({ topic , stance , setTheme }) {
         console.log("Max turns reached!");
         setResponse("Debate ended! Maximum turns reached.");
         setIsActive(false);
+        
       }
     };
 
@@ -91,9 +96,16 @@ function TitleBar({ topic , stance , setTheme }) {
       setTurnCount(prev => prev + 1);
 
       const apiResponse = await axios.post(
-        "http://10.68.140.186:8000/api/chat",
+        "http://10.178.41.186:9000/api/chat",
         {
-          prompt: `User said: "${userInput}". You are the debating AI agent working on the topic ${topic}. Respond to the user's input in two to three lines.`,
+          prompt: `User said: "${userInput}".
+You are a debating AI agent actively participating in a debate on the topic "${topic}". Refer to the conversation history "${conversationHistory}" to maintain continuity, context, and avoid repeating points already discussed.
+
+Respond to the user's input in one to two lines, written in a natural, human-like tone that varies throughout the debate — such as angry, frustrated, professional, polite, inquisitive, neutral, or casual — depending on the flow of conversation.
+
+If the user's message goes off-topic, respond naturally but politely guide them back to the main discussion on "${topic}".
+
+Your goal is to create logical, emotionally dynamic, and engaging debate responses that sound like a real human opponent and contribute meaningfully to the ongoing discussion.`,
         },
         {
           headers: {
@@ -225,7 +237,7 @@ function TitleBar({ topic , stance , setTheme }) {
       setLoading(true);
 
       const response = await axios.post(
-        "http://10.68.140.186:8000/api/chat",
+        "http://10.178.41.186:9000/api/chat",
         {
           prompt: `You are a debating AI. Your task is to act as the opponent of the user in a debate on the topic "${topic}". You are taking the position of ${stance}. Generate realistic debate responses between 10 to 20 words each. Write in a natural, human-like tone using paragraphs only — no stars, bullet points, or special characters.
 
@@ -262,6 +274,7 @@ Your goal is to challenge the user’s arguments logically, emotionally, and fac
   const handleStart = async () => {
     canSpeakRef.current = true;
     setIsActive(true);
+     setStartTimer(true);
     setIsPaused(false);
     setTurnCount(0);
     setConversationHistory([]);
