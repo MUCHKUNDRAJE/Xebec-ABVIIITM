@@ -24,7 +24,7 @@ function TitleBar({ topic }) {
       setTurnCount(prev => prev + 1);
 
       const apiResponse = await axios.post(
-        "http://10.178.41.186:8000/api/chat",
+        "http://10.68.140.186:8000/api/chat",
         {
           prompt: `User said: "${userInput}". You are the debating AI agent working on the topic ${topic}. Respond to the user's input in two to three lines.`,
         },
@@ -211,7 +211,7 @@ function TitleBar({ topic }) {
       setLoading(true);
 
       const response = await axios.post(
-        "http://10.178.41.186:8000/api/chat",
+        "http://10.68.140.186:8000/api/chat",
         {
           prompt: `you are the debating AI agent working on the topic ${topic} and make it short of two to three lines.`,
         },
