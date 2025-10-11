@@ -91,7 +91,7 @@ function TitleBar({ topic , stance , setTheme }) {
       setTurnCount(prev => prev + 1);
 
       const apiResponse = await axios.post(
-        "http://10.178.41.186:8000/api/chat",
+        "http://10.68.140.186:8000/api/chat",
         {
           prompt: `User said: "${userInput}". You are the debating AI agent working on the topic ${topic}. Respond to the user's input in two to three lines.`,
         },
@@ -225,7 +225,7 @@ function TitleBar({ topic , stance , setTheme }) {
       setLoading(true);
 
       const response = await axios.post(
-       "http://10.178.41.186:8000/api/chat",
+        "http://10.68.140.186:8000/api/chat",
         {
           prompt: `You are a debating AI. Your task is to act as the opponent of the user in a debate on the topic "${topic}". You are taking the position of ${stance}. Generate realistic debate responses between 10 to 20 words each. Write in a natural, human-like tone using paragraphs only — no stars, bullet points, or special characters.
 
