@@ -27,6 +27,11 @@ function Debate() {
   const [isListening, setIsListening] = useState(false);
   const [userTranscript, setUserTranscript] = useState("");
    const [conversationHistory, setConversationHistory] = useState([]);
+   const [userScore, setUserScore] = useState(null);
+     const [userchange, setUsechange] = useState(null);
+   const [usercomment, setUsercomment] = useState('');
+const [userState, setUserState] = useState("");
+const [showScorePopup, setShowScorePopup] = useState(false);
 
   const [startTimer, setStartTimer] = useState(false);
 
@@ -82,23 +87,39 @@ function Debate() {
 
   // --- Send conversationHistory to backend when it changes ---
 useEffect(() => {
-  if (conversationHistory.length === 0) return; // avoid sending empty data
+  if (conversationHistory.length === 0) return;
 
   const sendConversationData = async () => {
     try {
-      const response = await fetch("http://10.178.41.83:6969/get-marking", {
+      const response = await fetch("http://10.176.161.83:6969/get-marking", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ data: conversationHistory , topic :"Artificial Intelligence and Society" }),
+        body: JSON.stringify({
+          data: conversationHistory,
+          topic: topic,
+        }),
       });
 
       if (!response.ok) {
         console.error("Failed to send conversation data:", response.statusText);
       } else {
         const result = await response.json();
-        console.log("✅ Conversation data sent successfully:", result);
+        console.log("✅ API Response:", result);
+
+        // Extract user score safely
+        const userData = result?.data?.participants?.User;
+        if (userData) {
+          setUserScore(userData.final_value);
+          setUsechange(userData.changes)
+          setUserState(userData.state);
+          setUsercomment(userData.comment);
+          setShowScorePopup(true);
+
+          // Hide popup after 1.8s
+          setTimeout(() => setShowScorePopup(false), 1800);
+        }
       }
     } catch (error) {
       console.error("❌ Error sending conversation data:", error);
@@ -156,7 +177,7 @@ useEffect(() => {
 </div>
 
 
-      <Meter />
+      <Meter meterate = {userScore} />
 
       <div className="absolute top-2 z-[999] right-3">
         <Select onValueChange={(value) => setTheme(value)}>
@@ -184,7 +205,9 @@ useEffect(() => {
       </div>
 
 
-  <ScorePopup score = "4"/>
+{userScore !== null && (
+  <ScorePopup score={userchange} state={userState} show={showScorePopup} comment={usercomment} />
+)}
 
       {/* Listening Indicator */}
       {isListening && !aiSpeaking && (

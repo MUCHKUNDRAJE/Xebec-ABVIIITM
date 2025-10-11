@@ -90,24 +90,24 @@ function Reportpage() {
         <section className="grid grid-cols-4 gap-4 p-8">
           <Card>
             <CardContent className="pt-6">
-              <p className="text-gray-500 text-sm">Today’s sale</p>
-              <h2 className="text-2xl font-bold text-green-600">$35,546</h2>
-              <Badge variant="success">↑ 16%</Badge>
+              <p className="text-gray-500 text-sm">Total Score</p>
+              <h2 className="text-2xl font-bold text-green-600">12</h2>
+              
             </CardContent>
           </Card>
 
           <Card>
             <CardContent className="pt-6">
-              <p className="text-gray-500 text-sm">Today’s total orders</p>
-              <h2 className="text-2xl font-bold text-indigo-600">467</h2>
-              <Badge variant="success">↑ 13%</Badge>
+              <p className="text-gray-500 text-sm">Siuze's Score</p>
+              <h2 className="text-2xl font-bold text-indigo-600">7</h2>
+             
             </CardContent>
           </Card>
 
           <Card>
             <CardContent className="pt-6">
-              <p className="text-gray-500 text-sm">Today’s Revenue</p>
-              <h2 className="text-2xl font-bold text-yellow-600">$1,679</h2>
+              <p className="text-gray-500 text-sm">Averge Tone</p>
+              <h2 className="text-2xl font-bold text-yellow-600">49</h2>
               <Badge variant="success">↑ 14%</Badge>
             </CardContent>
           </Card>

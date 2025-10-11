@@ -14,6 +14,7 @@ function App() {
             <Route path="/Choose" element={<Choose />} />
             <Route path="/Group" element={<GroupDesscussion />} />
             <Route path="/Report" element={<Reportpage />} />
+            
       </Routes>
     </BrowserRouter>
   );

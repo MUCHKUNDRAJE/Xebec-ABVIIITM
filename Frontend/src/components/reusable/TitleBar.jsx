@@ -96,7 +96,7 @@ function TitleBar({ topic , stance , setTheme , setStartTimer ,setConversationHi
       setTurnCount(prev => prev + 1);
 
       const apiResponse = await axios.post(
-        "http://10.178.41.186:9000/api/chat",
+        "http://10.176.161.186:9000/api/chat",
         {
           prompt: `User said: "${userInput}".
 You are a debating AI agent actively participating in a debate on the topic "${topic}". Refer to the conversation history "${conversationHistory}" to maintain continuity, context, and avoid repeating points already discussed.
@@ -237,7 +237,7 @@ Your goal is to create logical, emotionally dynamic, and engaging debate respons
       setLoading(true);
 
       const response = await axios.post(
-        "http://10.178.41.186:9000/api/chat",
+        "http://10.176.161.186:9000/api/chat",
         {
           prompt: `You are a debating AI. Your task is to act as the opponent of the user in a debate on the topic "${topic}". You are taking the position of ${stance}. Generate realistic debate responses between 10 to 20 words each. Write in a natural, human-like tone using paragraphs only — no stars, bullet points, or special characters.
 
@@ -388,7 +388,7 @@ Your goal is to challenge the user’s arguments logically, emotionally, and fac
       </div>
 
       <p className="inter text-sm p-3 leading-relaxed">
-        🧠 AI says:&nbsp;
+        🧠 Suzie says:&nbsp;
         {loading ? (
           <span className="inline-flex gap-1 items-center">
             <span className="w-2 h-2 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
