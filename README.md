@@ -1,5 +1,7 @@
 # SKILLSIM
 
+![alt text](<11 (2).png>)
+
 _AI Debate System with RAG_
 
 An intelligent debate platform powered by Ollama language models, text-to-speech synthesis, and retrieval-augmented generation (RAG) for maintaining contextual conversations. Real-time audio streaming and multi-model support make this a comprehensive AI conversation and debate application.
@@ -15,6 +17,27 @@ An intelligent debate platform powered by Ollama language models, text-to-speech
 - **REST API**: Comprehensive API endpoints for programmatic access
 - **Real-time Streaming**: Socket.IO integration for live text and audio streaming
 - **Persistent Storage**: ChromaDB-backed conversation history and cache management
+
+## Aplication Screenshot
+
+### Select the Simulation
+
+![alt text](4.png) ![alt text](2.png)
+
+### Choose topic for debet
+
+![alt text](1.png)
+![alt text](7.png)
+
+### Suzie Debet Simulation
+
+![alt text](11.png)
+
+![alt text](5.png)
+
+### History of the Conversation
+
+![alt text](8.png)
 
 ## Architecture
 
@@ -192,13 +215,44 @@ print("Response 2:", response2.json()["response"])
 ## Project Structure
 
 ```
-ai-debate-system/
-├── main.py                 # Main application file
-├── requirements.txt        # Python dependencies
-├── static/                 # Frontend files (HTML, CSS, JS)
-├── output/                 # Generated audio files
+Frontend/
+├── node_modules/           # Installed frontend dependencies (auto-generated)
+├── public/                 # Public assets (favicon, icons, etc.)
+├── src/                    # Main source code for frontend components
+├── .gitignore              # Git ignore rules
+├── components.json         # Component configuration for build tools
+├── eslint.config.js        # ESLint configuration for code quality
+├── index.html              # Root HTML file for the web app
+├── jsconfig.app.json       # JS app configuration for imports and paths
+├── jsconfig.json           # JavaScript project configuration
+├── package-lock.json       # Dependency lock file (auto-generated)
+├── package.json            # Project metadata and dependencies
+├── README.md               # Frontend documentation
+└── vite.config.js          # Vite configuration for building and running the app
+
+```
+
+```
+Backend/
+├── app.py                 # Main application file
 ├── chroma_db/              # ChromaDB persistent storage
-└── README.md              # This file
+```
+
+```
+ML/
+├── .gitignore              # Git ignore rules for ML folder
+├── enhanced_data.py        # Data enhancement and preprocessing scripts
+├── grammer_detector.py     # Grammar detection and correction module
+├── main.py                 # Entry point for ML backend
+├── marking_enhance.py      # Script for improving answer marking or evaluation
+├── marking.py              # Core logic for evaluating or scoring responses
+├── middleware.py           # Middleware for integrating ML with APIs or frontend
+├── model.py                # ML model loading and prediction logic
+├── README.md               # ML module documentation
+├── requirements.txt        # Python dependencies for ML module
+├── test.py                 # Unit tests and model validation
+└── tone_detector.py        # Detects tone, sentiment, or emotion in responses
+
 ```
 
 ## API Response Format
