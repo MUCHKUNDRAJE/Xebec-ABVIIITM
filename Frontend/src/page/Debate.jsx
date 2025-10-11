@@ -29,9 +29,19 @@ function Debate() {
    const [conversationHistory, setConversationHistory] = useState([]);
    const [userScore, setUserScore] = useState(null);
      const [userchange, setUsechange] = useState(null);
+      const [totalChanges, setTotalChanges] = useState(0);
+     
+      useEffect(() => {
+  if (userchange !== null) {
+    setTotalChanges((prev) => prev + userchange);
+  }
+}, [userchange]);
+
    const [usercomment, setUsercomment] = useState('');
 const [userState, setUserState] = useState("");
 const [showScorePopup, setShowScorePopup] = useState(false);
+
+   
 
   const [startTimer, setStartTimer] = useState(false);
 
@@ -177,7 +187,7 @@ useEffect(() => {
 </div>
 
 
-      <Meter meterate = {userScore} />
+      <Meter meterate = {totalChanges} />
 
       <div className="absolute top-2 z-[999] right-3">
         <Select onValueChange={(value) => setTheme(value)}>

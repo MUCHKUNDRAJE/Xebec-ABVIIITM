@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Meter({ meterate  }) {
+function Meter({ meterate }) {
   return (
     <>
     <div >
