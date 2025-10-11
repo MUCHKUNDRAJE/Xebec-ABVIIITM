@@ -260,26 +260,98 @@ function GroupDiscussion() {
     return `${m}:${s}`;
   };
 
+  // ===== HANDLE AI MESSAGES =====
+  const handleAIMessage = (data) => {
+    const speaker = data.speaker;
+    const content = data.content;
+    
+    // Map AI participants to frontend states
+    if (speaker === "Alex") {
+      setTranscript1(content);
+      setParticipant1Speaking(true);
+      setPerson1Theme("Talking");
+    } else if (speaker === "Maya") {
+      setTranscript3(content);
+      setParticipant3Speaking(true);
+      setPerson3Theme("Talking");
+    } else if (speaker === "Raj") {
+      // Use participant 1 for Raj if needed, or add another participant
+      setTranscript1(content);
+      setParticipant1Speaking(true);
+      setPerson1Theme("Talking");
+    }
+    
+    // Reset speaking state after a delay
+    setTimeout(() => {
+      if (speaker === "Alex") {
+        setParticipant1Speaking(false);
+        setPerson1Theme("Standing Idle");
+      } else if (speaker === "Maya") {
+        setParticipant3Speaking(false);
+        setPerson3Theme("Standing Idle");
+      } else if (speaker === "Raj") {
+        setParticipant1Speaking(false);
+        setPerson1Theme("Standing Idle");
+      }
+    }, 5000);
+  };
+
   // ===== START DISCUSSION =====
   const startDiscussion = () => {
     console.log("Group Discussion started");
     
     // Initialize Socket.IO connection
-    socketRef.current = io("http://localhost:8000");
+    socketRef.current = io("http://localhost:9000"); // Updated port to match backend
     
     socketRef.current.on("connect", () => {
       console.log("Connected to server");
-      socketRef.current.emit("initialize", {
-        model_choice: "4",
-        use_gpu: true
+      // Start the GD session
+      socketRef.current.emit("gd_start", {
+        topic: topic,
+        duration: discussionTime
       });
     });
 
-    socketRef.current.on("initialize_response", (data) => {
-      console.log("Server initialized:", data);
+    // GD-specific event handlers
+    socketRef.current.on("gd_connection_response", (data) => {
+      console.log("GD connection response:", data);
     });
 
-    // Listen for AI responses
+    socketRef.current.on("gd_started", (data) => {
+      console.log("GD session started:", data);
+      // Start the turn-based simulation after backend confirms
+      simulateTurnBasedDiscussion();
+    });
+
+    socketRef.current.on("gd_message", (data) => {
+      console.log("GD message received:", data);
+      // Handle AI participant messages
+      handleAIMessage(data);
+    });
+
+    socketRef.current.on("gd_speaker_change", (data) => {
+      console.log("Speaker changed:", data);
+      setCurrentSpeaker(data.speaker);
+    });
+
+    socketRef.current.on("gd_prompt_human", (data) => {
+      console.log("Human prompted:", data);
+      // Enable user speaking
+      setParticipant2Speaking(true);
+      setPerson2Theme("Talking");
+    });
+
+    socketRef.current.on("gd_ended", (data) => {
+      console.log("GD session ended:", data);
+      endDiscussion();
+    });
+
+    socketRef.current.on("gd_error", (data) => {
+      console.error("GD error:", data);
+      alert(`Group Discussion Error: ${data.message}`);
+    });
+
+    // Listen for AI responses (for audio)
     socketRef.current.on("text_chunk", (data) => {
       console.log("AI response chunk:", data.text);
     });
@@ -287,129 +359,53 @@ function GroupDiscussion() {
     socketRef.current.on("audio_chunk", (data) => {
       playAudioChunk(data.audio);
     });
-
-    // Start turn-based discussion simulation
-    simulateTurnBasedDiscussion();
   };
 
   // ===== SIMULATE TURN-BASED DISCUSSION =====
   const simulateTurnBasedDiscussion = () => {
-    const participants = [
-      { 
-        id: 1, 
-        name: "Alex (Participant 1)", 
-        setTheme: setPerson1Theme, 
-        setSpeaking: setParticipant1Speaking, 
-        setTranscript: setTranscript1,
-        sampleTexts: [
-          "I believe effective communication is the foundation of any successful team.",
-          "In my experience, regular check-ins help maintain team cohesion.",
-          "Let me add to that point - transparency is crucial in remote settings."
-        ]
-      },
-      { 
-        id: 2, 
-        name: "You", 
-        setTheme: setPerson2Theme, 
-        setSpeaking: setParticipant2Speaking, 
-        setTranscript: setTranscript2,
-        sampleTexts: []
-      },
-      { 
-        id: 3, 
-        name: "Sarah (Participant 3)", 
-        setTheme: setPerson3Theme, 
-        setSpeaking: setParticipant3Speaking, 
-        setTranscript: setTranscript3,
-        sampleTexts: [
-          "I agree, but we also need to consider cultural differences in communication styles.",
-          "Technology plays a vital role, but it's not a substitute for genuine connection.",
-          "From my perspective, setting clear expectations is equally important."
-        ]
-      }
-    ];
-
-    let currentIndex = 0;
-    let textIndex = 0;
-
-    const nextSpeaker = () => {
-      // Reset all participants
-      participants.forEach(p => {
-        p.setSpeaking(false);
-        p.setTheme("Standing Idle");
-      });
-
-      const current = participants[currentIndex];
-      
-      // Skip user's turn in simulation (they speak manually)
-      if (current.id === 2) {
-        console.log("Your turn to speak - use the microphone button");
-        setCurrentSpeaker(current.name);
-        current.setSpeaking(true);
-        current.setTheme("Standing Idle"); // User controls their own animation
-        
-        // Give user 30 seconds, then move to next
-        turnIntervalRef.current = setTimeout(() => {
-          current.setSpeaking(false);
-          currentIndex = (currentIndex + 1) % participants.length;
-          setTimeout(nextSpeaker, 2000);
-        }, 30000);
-        
-        return;
-      }
-
-      // AI participants speak
-      current.setSpeaking(true);
-      current.setTheme("Talking");
-      setCurrentSpeaker(current.name);
-
-      // Get sample text
-      const text = current.sampleTexts[textIndex % current.sampleTexts.length];
-      current.setTranscript(text);
-
-      // Send to AI for response (optional)
-      if (socketRef.current) {
-        socketRef.current.emit("user_message", {
-          topic: text,
-          stance: "for",
-          model: "llama3.2:latest"
-        });
-      }
-
-      // Simulate speaking duration (20-30 seconds)
-      const speakDuration = 20000 + Math.random() * 10000;
-      
-      turnIntervalRef.current = setTimeout(() => {
-        current.setSpeaking(false);
-        current.setTheme("Acknowledging");
-        
-        // Brief acknowledgment gesture
-        setTimeout(() => {
-          current.setTheme("Standing Idle");
-          currentIndex = (currentIndex + 1) % participants.length;
-          textIndex++;
-          
-          // Pause before next speaker
-          setTimeout(nextSpeaker, 2000);
-        }, 1000);
-      }, speakDuration);
-    };
-
-    // Start with first participant
-    nextSpeaker();
+    // This function is now mainly for UI state management
+    // The actual discussion flow is controlled by the backend
+    
+    console.log("Starting turn-based discussion simulation");
+    
+    // The backend will handle the actual discussion flow
+    // We just need to be ready to respond to backend events
+    
+    // Reset all participants to idle state
+    setParticipant1Speaking(false);
+    setParticipant2Speaking(false);
+    setParticipant3Speaking(false);
+    setPerson1Theme("Standing Idle");
+    setPerson2Theme("Standing Idle");
+    setPerson3Theme("Standing Idle");
+    
+    // Clear transcripts
+    setTranscript1("");
+    setTranscript2("");
+    setTranscript3("");
+    
+    console.log("Ready to receive discussion events from backend");
   };
 
   // ===== END DISCUSSION =====
   const endDiscussion = () => {
     console.log("Discussion ended");
     
+    // Send end signal to backend
     if (socketRef.current) {
-      socketRef.current.disconnect();
+      socketRef.current.emit("gd_end", {});
     }
     
     if (turnIntervalRef.current) {
       clearTimeout(turnIntervalRef.current);
     }
+    
+    // Disconnect after a short delay
+    setTimeout(() => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    }, 1000);
     
     // Show summary or results
     alert("Group Discussion has ended! Thank you for participating.");
@@ -479,6 +475,15 @@ function GroupDiscussion() {
     recognition.onend = () => {
       console.log("Speech recognition ended");
       setIsListening(false);
+      
+      // Send the final transcript to backend if we have content
+      if (userTranscript.trim()) {
+        if (socketRef.current) {
+          socketRef.current.emit("gd_human_response", {
+            content: userTranscript.trim()
+          });
+        }
+      }
     };
 
     recognition.start();
@@ -619,7 +624,7 @@ function GroupDiscussion() {
       {/* Microphone Toggle Button */}
       <Button
         onClick={toggleListening}
-        disabled={!participant2Speaking}
+        disabled={!participant2Speaking && !isListening}
         className={`absolute bottom-32 left-1/2 transform -translate-x-1/2 z-20 rounded-full w-16 h-16 shadow-2xl transition-all ${
           isListening 
             ? 'bg-red-500 hover:bg-red-600 scale-110' 
@@ -627,7 +632,7 @@ function GroupDiscussion() {
             ? 'bg-blue-500 hover:bg-blue-600'
             : 'bg-gray-400 cursor-not-allowed'
         }`}
-        title={!participant2Speaking ? "Wait for your turn to speak" : "Click to speak"}
+        title={!participant2Speaking && !isListening ? "Wait for your turn to speak" : isListening ? "Click to stop speaking" : "Click to speak"}
       >
         {isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
       </Button>
