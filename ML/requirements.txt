@@ -1,0 +1,15 @@
+language_tool_python
+fastapi[standard]
+uvicorn[standard]
+pydantic
+torch
+datasets
+setfit
+torchvision
+torchaudio
+transformers
+sentence_transformers
+websockets
+protobuf
+scikit-learn
+numpy
