@@ -132,8 +132,8 @@ function Debate() {
             <SelectValue placeholder="Theme" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="Standing Idle">Standing</SelectItem>
             <SelectItem value="Talking">Talking</SelectItem>
+            <SelectItem value="Standing Idle">Standing</SelectItem>
             <SelectItem value="Angry Point">Angry Point</SelectItem>
             <SelectItem value="Acknowledging">Acknowledging</SelectItem>
             <SelectItem value="Standing Arguing">Standing Arguing</SelectItem>
@@ -144,7 +144,7 @@ function Debate() {
       </div>
 
       <div>
-        <TitleBar aiSpeaking={aiSpeaking} transcript={transcript} topic={topic} />
+        <TitleBar aiSpeaking={aiSpeaking} transcript={transcript} topic={topic}  stance={stance} setTheme={setTheme}/>
       </div>
 
       {/* Listening Indicator */}

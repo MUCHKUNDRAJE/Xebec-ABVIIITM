@@ -1,8 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import axios from "axios";
 
-function TitleBar({ topic }) {
-  const [voice, setVoice] = useState(null);
+function TitleBar({ topic , stance , setTheme }) {
   const [voicesReady, setVoicesReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState("Connecting to Suzie...");
@@ -15,9 +14,77 @@ function TitleBar({ topic }) {
   
   const canSpeakRef = useRef(false);
   const recognitionRef = useRef(null);
+  const voiceRef = useRef(null); // ✅ Store voice in ref to avoid stale closures
+  const turnCountRef = useRef(0);
+  const isActiveRef = useRef(false);
+  const isPausedRef = useRef(false);
   const maxTurns = 10;
 
-  // ✅ Send user's response to API (using useCallback to prevent stale closure)
+  // Update refs when state changes
+  useEffect(() => {
+    turnCountRef.current = turnCount;
+  }, [turnCount]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
+
+  // ✅ Enhanced speak function with callback to start listening
+  const speak = useCallback((text, retries = 3) => {
+    if (!canSpeakRef.current) {
+      console.warn("Audio blocked - user needs to interact first");
+      return;
+    }
+
+    const currentVoice = voiceRef.current; // ✅ Use ref instead of state
+
+    if (!currentVoice) {
+      if (retries > 0) {
+        console.log(`Voice not ready, retrying... (${retries} attempts left)`);
+        setTimeout(() => speak(text, retries - 1), 500);
+        return;
+      }
+      console.error("Voice still not available after retries");
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    utterance.lang = "en-IN";
+    utterance.voice = currentVoice;
+    
+    utterance.onerror = (event) => {
+      console.error("Speech synthesis error:", event);
+    };
+    
+    utterance.onstart = () => {
+      console.log("🔊 Speaking:", text.substring(0, 50) + "...");
+    };
+
+    utterance.onend = () => {
+      console.log("🔊 Finished speaking");
+      // ✅ Use refs to check current state
+      if (turnCountRef.current < maxTurns && isActiveRef.current && !isPausedRef.current) {
+        console.log("Now listening...");
+        setTimeout(() => startListening(), 500);
+      } else if (turnCountRef.current >= maxTurns) {
+        console.log("Max turns reached!");
+        setResponse("Debate ended! Maximum turns reached.");
+        setIsActive(false);
+      }
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }, []); // ✅ No dependencies needed since we use refs
+
+  // ✅ Send user's response to API
   const sendUserResponse = useCallback(async (userInput) => {
     try {
       setLoading(true);
@@ -43,7 +110,6 @@ function TitleBar({ topic }) {
       setResponse(reply);
       setConversationHistory(prev => [...prev, { speaker: "Suzie", text: reply }]);
       
-      // Use callback to ensure we have latest voice state
       setTimeout(() => {
         speak(reply);
       }, 100);
@@ -57,67 +123,18 @@ function TitleBar({ topic }) {
     } finally {
       setLoading(false);
     }
-  }, [topic]);
-
-  // ✅ Enhanced speak function with callback to start listening
-  const speak = useCallback((text, retries = 3) => {
-    if (!canSpeakRef.current) {
-      console.warn("Audio blocked - user needs to interact first");
-      return;
-    }
-
-    if (!voice) {
-      if (retries > 0) {
-        console.log(`Voice not ready, retrying... (${retries} attempts left)`);
-        setTimeout(() => speak(text, retries - 1), 500);
-        return;
-      }
-      console.error("Voice still not available after retries");
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.9;
-    utterance.pitch = 1;
-    utterance.volume = 1;
-    utterance.lang = "en-IN";
-    utterance.voice = voice;
-    
-    utterance.onerror = (event) => {
-      console.error("Speech synthesis error:", event);
-    };
-    
-    utterance.onstart = () => {
-      console.log("🔊 Speaking:", text.substring(0, 50) + "...");
-    };
-
-    utterance.onend = () => {
-      console.log("🔊 Finished speaking");
-      // Check current state using refs and state
-      if (turnCount < maxTurns && isActive && !isPaused) {
-        console.log("Now listening...");
-        setTimeout(() => startListening(), 500);
-      } else if (turnCount >= maxTurns) {
-        console.log("Max turns reached!");
-        setResponse("Debate ended! Maximum turns reached.");
-        setIsActive(false);
-      }
-    };
-
-    window.speechSynthesis.speak(utterance);
-  }, [voice, turnCount, isActive, isPaused]);
+  }, [topic, speak]);
 
   // ✅ Start listening after speech ends
   const startListening = useCallback(() => {
-    if (recognitionRef.current && !isListening && isActive && !isPaused && turnCount < maxTurns) {
+    if (recognitionRef.current && !isListening && isActiveRef.current && !isPausedRef.current && turnCountRef.current < maxTurns) {
       try {
         recognitionRef.current.start();
       } catch (error) {
         console.error("Failed to start recognition:", error);
       }
     }
-  }, [isListening, isActive, isPaused, turnCount]);
+  }, [isListening]);
 
   // ✅ Initialize Speech Recognition
   useEffect(() => {
@@ -141,10 +158,7 @@ function TitleBar({ topic }) {
         setUserTranscript(transcript);
         setIsListening(false);
         
-        // Add to conversation history
         setConversationHistory(prev => [...prev, { speaker: "User", text: transcript }]);
-        
-        // Send user's response to API
         sendUserResponse(transcript);
       };
 
@@ -192,7 +206,7 @@ function TitleBar({ topic }) {
         voices.find((v) => v.name.toLowerCase().includes("female")) ||
         voices[0];
 
-      setVoice(indianVoice);
+      voiceRef.current = indianVoice; // ✅ Store in ref
       setVoicesReady(true);
       console.log("✅ Voice loaded:", indianVoice?.name);
     };
@@ -211,9 +225,13 @@ function TitleBar({ topic }) {
       setLoading(true);
 
       const response = await axios.post(
-        "http://10.178.41.186:8000/api/chat",
+       "http://10.178.41.186:8000/api/chat",
         {
-          prompt: `you are the debating AI agent working on the topic ${topic} and make it short of two to three lines.`,
+          prompt: `You are a debating AI. Your task is to act as the opponent of the user in a debate on the topic "${topic}". You are taking the position of ${stance}. Generate realistic debate responses between 10 to 20 words each. Write in a natural, human-like tone using paragraphs only — no stars, bullet points, or special characters.
+
+Debate dynamically and contextually according to the conversation history, avoiding repeated points or arguments. Vary your tone throughout the debate — sometimes professional, polite, angry, frustrated, inquisitive, neutral, or casual — to make the exchange feel realistic and emotionally diverse.
+
+Your goal is to challenge the user’s arguments logically, emotionally, and factually while maintaining a coherent debate flow.`,
         },
         {
           headers: {
@@ -221,12 +239,12 @@ function TitleBar({ topic }) {
           },
         }
       );
-
+ 
       const reply =
         response.data?.response ||
         response.data?.message ||
         "Hello! Welcome to the AI simulation.";
-
+     
       setResponse(reply);
       setConversationHistory([{ speaker: "Suzie", text: reply }]);
       speak(reply);
@@ -250,11 +268,12 @@ function TitleBar({ topic }) {
     setUserTranscript("");
     window.speechSynthesis.cancel();
     
-    if (!voice && voicesReady) {
+    // ✅ Ensure voice is loaded
+    if (!voiceRef.current && voicesReady) {
       const voices = window.speechSynthesis.getVoices();
       if (voices.length > 0) {
         const indianVoice = voices.find(v => v.lang.toLowerCase().includes("en-in")) || voices[0];
-        setVoice(indianVoice);
+        voiceRef.current = indianVoice;
       }
     }
     
@@ -265,13 +284,11 @@ function TitleBar({ topic }) {
   const handlePauseResume = () => {
     if (isPaused) {
       setIsPaused(false);
-      // Resume listening if needed
       if (!isListening && turnCount < maxTurns) {
         startListening();
       }
     } else {
       setIsPaused(true);
-      // Stop listening and speaking
       window.speechSynthesis.cancel();
       if (recognitionRef.current && isListening) {
         recognitionRef.current.stop();
