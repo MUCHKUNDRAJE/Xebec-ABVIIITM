@@ -5,12 +5,18 @@ import { Mic, Users, Brain } from "lucide-react";
 import RollingText from "../components/reusable/Rolling";
 import { Link } from "react-router-dom";
 
-
+import {
+  useUser,
+  UserButton,
+  SignInButton,
+  SignUpButton,
+} from "@clerk/clerk-react";
 
 
 
 
 function Home() {
+  const { isSignedIn, user } = useUser();
   return (
 
     <>
@@ -18,7 +24,39 @@ function Home() {
 
     <div className="relative h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-blue-50 to-indigo-100">
     
+<nav className="w-full flex justify-between items-center px-8 py-4 bg-white/80 backdrop-blur-md shadow-sm fixed top-0 z-50">
+        <Link to="/" className="text-2xl font-bold text-blue-600">
+          SkillSim
+        </Link>
 
+        <div className="flex items-center gap-4">
+          {!isSignedIn ? (
+            <>
+              <SignInButton mode="modal">
+                <Button
+                  variant="outline"
+                  className="text-blue-600 border-blue-500 hover:bg-blue-50"
+                >
+                  Login
+                </Button>
+              </SignInButton>
+
+              <SignUpButton mode="modal">
+                <Button className="bg-blue-600 text-white rounded-xl px-5 py-2">
+                  Sign Up
+                </Button>
+              </SignUpButton>
+            </>
+          ) : (
+            <div className="flex items-center gap-3">
+              <span className="font-medium text-gray-700">
+                {user?.firstName}
+              </span>
+              <UserButton afterSignOutUrl="/" />
+            </div>
+          )}
+        </div>
+      </nav>
       <motion.div animate={{ y: [0, 10, 0] }}  transition={{ repeat: Infinity, duration: 3 }}  className="h-96 w-96 absolute  bottom-0 left-0 z-50">
        <img src="/image/bg-2.png"  alt="" />
     </motion.div>
