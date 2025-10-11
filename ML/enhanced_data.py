@@ -27,6 +27,7 @@ ENHANCED_DATA = [
     {"text": "Your warm words truly lift my spirits.", "label": "polite"},
     
     # Professional Tone - Clear business communication
+    
     {"text": "Could you please clarify the next steps for implementation?", "label": "professional"},
     {"text": "The provided overview aligns well with our strategic objectives.", "label": "professional"},
     {"text": "Attached is the budget proposal for your review and approval.", "label": "professional"},
